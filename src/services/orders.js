@@ -68,9 +68,14 @@ export const ORDER_STATUS_COLORS = {
 
 export function formatPhone(phone) {
   if (!phone) return '-';
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length === 10) return `0${digits}`;
-  return phone;
+  let digits = String(phone).replace(/\D/g, '');
+  // Drop the international country code (213) if the customer typed it.
+  if (digits.startsWith('213')) digits = digits.slice(3);
+  // Normalise to exactly one trunk zero: strip every leading zero, then
+  // re-add one for the standard 9-digit local number (0X XX XX XX XX).
+  digits = digits.replace(/^0+/, '');
+  if (!digits) return '-';
+  return digits.length === 9 ? `0${digits}` : digits;
 }
 
 export function summarizeItems(order) {
@@ -80,5 +85,5 @@ export function summarizeItems(order) {
     const name = i.products?.name || 'Product';
     const variant = i.products?.variant_name ? ` (${i.products.variant_name})` : '';
     return `${i.quantity}\u00d7 ${name}${variant}`;
-  }).join(', ');
+  }).join('\n');
 }

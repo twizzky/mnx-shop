@@ -212,8 +212,11 @@ Deno.serve(async (req) => {
     // ---------- update status / notes ----------
     if (req.method === "PATCH") {
       const id = url.searchParams.get("id") || "";
-      const status = url.searchParams.get("status") || undefined;
-      const notes = url.searchParams.get("notes") || undefined;
+      const hasStatus = url.searchParams.has("status");
+      const hasNotes = url.searchParams.has("notes");
+      const status = hasStatus ? url.searchParams.get("status") || "" : undefined;
+      // `has` rather than `|| undefined`, so an empty string clears the note.
+      const notes = hasNotes ? url.searchParams.get("notes") ?? "" : undefined;
 
       if (!id) {
         return jsonResponse({ success: false, error: "Missing order id." }, 400);

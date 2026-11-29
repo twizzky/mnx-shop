@@ -5,7 +5,6 @@ import { useDelivery } from '../hooks/useDelivery';
 import { useProducts } from '../hooks/useProducts';
 import { submitOrder as submitOrderRequest } from '../services/api';
 import { createShipment, fetchCommunes } from '../services/andersonApi';
-import { fmt } from '../utils/format';
 import { dedupeVariants, displayName } from '../utils/variants';
 import { buildWhatsAppLink, DELIVERY_METHODS } from '../utils/constants';
 import CheckoutForm from '../components/Checkout/CheckoutForm';
@@ -187,8 +186,11 @@ export default function Checkout() {
 
     setSubmitting(true);
     const orderNumber = generateOrderNumber();
+    // Names + quantities only — the courier prints this on the parcel label
+    // as the product description, and the amount is sent separately, so a
+    // price here would show up twice.
     const itemLines = lineItems
-      .map(({ product, qty, lineTotal }) => `${displayName(product)} x${qty} — ${fmt(lineTotal)}`)
+      .map(({ product, qty }) => `${displayName(product)} x${qty}`)
       .join('\n');
     const total = cartTotal + deliveryPrice;
 

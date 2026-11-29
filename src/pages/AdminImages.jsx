@@ -541,6 +541,30 @@ export default function AdminImages() {
     if (authState.status === "authenticated" && tab === "orders") refreshOrders();
   }, [authState.status, tab, refreshOrders]);
 
+  // Notes: update the row immediately so typing feels instant, then persist
+  // once the user pauses. Previously every keystroke fired its own PATCH and
+  // the out-of-order responses overwrote the text, so notes looked broken.
+  const notesTimers = useRef({});
+  const handleNotesChange = useCallback((orderId, value) => {
+    setOrders((prev) =>
+      prev.map((p) => (p.id === orderId ? { ...p, notes: value } : p))
+    );
+    setOrdersError("");
+    clearTimeout(notesTimers.current[orderId]);
+    notesTimers.current[orderId] = setTimeout(() => {
+      updateOrderNotes({ id: orderId, notes: value }).catch((err) => {
+        setOrdersError(err.message || "Could not save note.");
+      });
+    }, 600);
+  }, []);
+
+  useEffect(
+    () => () => {
+      Object.values(notesTimers.current).forEach(clearTimeout);
+    },
+    []
+  );
+
   // ---------- Render ----------
   // Not authenticated yet - show login
   if (authState.status === "unauthenticated") {
@@ -1371,7 +1395,8 @@ export default function AdminImages() {
                     <th>Order #</th>
                     <th>Customer</th>
                     <th>Phone</th>
-                    <th>Wilaya / Commune</th>
+                    <th>Address</th>
+                    <th>Delivery</th>
                     <th>Items</th>
                     <th>Total</th>
                     <th>Date</th>
@@ -1388,10 +1413,11 @@ export default function AdminImages() {
                     setOrdersBusy,
                     setOrdersError,
                     showToast,
+                    onNotesChange: handleNotesChange,
                   })}
                   {orders.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="admin-muted center">
+                      <td colSpan={11} className="admin-muted center">
                         No orders found.
                       </td>
                     </tr>
@@ -1421,9 +1447,15 @@ function timeAgo(iso) {
   return new Date(iso).toLocaleDateString();
 }
 
+/** Full delivery address: street (doorstep only), then commune, then wilaya. */
+function orderAddress(order) {
+  const parts = [order.address, order.commune, order.wilaya].filter(Boolean);
+  return parts.length ? parts.join(", ") : "—";
+}
+
 /** Group orders by day and render with date separators.
  * Defined outside the component, so state access is passed in explicitly. */
-function renderOrderGroups({ orders, ordersBusy, setOrders, setOrdersBusy, setOrdersError, showToast }) {
+function renderOrderGroups({ orders, ordersBusy, setOrders, setOrdersBusy, setOrdersError, showToast, onNotesChange }) {
   const groups = new Map();
   for (const o of orders) {
     const day = new Date(o.created_at || 0).toLocaleDateString(undefined, {
@@ -1439,7 +1471,7 @@ function renderOrderGroups({ orders, ordersBusy, setOrders, setOrdersBusy, setOr
   for (const [day, dayOrders] of groups.entries()) {
     rows.push(
       <tr key={`day-${day}`} className="admin-orders-day">
-        <td colSpan={10} className="admin-orders-day-label">
+        <td colSpan={11} className="admin-orders-day-label">
           {day}
         </td>
       </tr>
@@ -1461,12 +1493,14 @@ function renderOrderGroups({ orders, ordersBusy, setOrders, setOrdersBusy, setOr
           </td>
           <td>{o.customer_name}</td>
           <td>{formatPhone(o.phone)}</td>
-          <td>
-            {o.wilaya} / {o.commune || "—"}
+          <td style={{ minWidth: "190px" }}>{orderAddress(o)}</td>
+          <td style={{ minWidth: "140px" }}>
+            <div>{o.delivery_method || "—"}</div>
+            {o.stopdesk_location ? (
+              <span className="admin-muted">{o.stopdesk_location}</span>
+            ) : null}
           </td>
-          <td style={{ maxWidth: "260px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {items}
-          </td>
+          <td style={{ minWidth: "180px", whiteSpace: "pre-line" }}>{items}</td>
           <td>
             {o.total != null ? `DZD ${Number(o.total).toLocaleString()}` : "-"}
           </td>
@@ -1508,26 +1542,7 @@ function renderOrderGroups({ orders, ordersBusy, setOrders, setOrdersBusy, setOr
               type="text"
               value={o.notes || ""}
               placeholder="Add a note…"
-              onChange={(e) => {
-                setOrdersBusy(true);
-                setOrdersError("");
-                updateOrderNotes({
-                  id: o.id,
-                  notes: e.target.value,
-                  pin: "",
-                })
-                  .then(() => {
-                    setOrders((prev) =>
-                      prev.map((p) =>
-                        p.id === o.id ? { ...p, notes: e.target.value } : p
-                      )
-                    );
-                  })
-                  .catch((err) => {
-                    setOrdersError(err.message || "Could not save note.");
-                  })
-                  .finally(() => setOrdersBusy(false));
-              }}
+              onChange={(e) => onNotesChange(o.id, e.target.value)}
             />
           </td>
           <td style={{ textAlign: "right" }}>
