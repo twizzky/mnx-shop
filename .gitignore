@@ -14,3 +14,5 @@ dist-ssr
 
 .vercel
 .env*
+# Cloudflare Worker local state (wrangler)
+.wrangler

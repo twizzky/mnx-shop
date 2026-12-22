@@ -20,6 +20,26 @@ export function imgUrl(seed, width = 600) {
   return `https://picsum.photos/seed/${seed}/${width}/${width}`;
 }
 
+const IMAGE_CDN = (import.meta.env.VITE_IMAGE_CDN || '').replace(/\/+$/, '');
+const STORAGE_MARKER = '/storage/v1/object/public/product-images/';
+
+/**
+ * Rewrites a Supabase Storage public URL to the Cloudflare image CDN
+ * (`VITE_IMAGE_CDN`) when configured, so photos are served from Cloudflare's
+ * cache instead of billing Supabase egress. Any other URL (external hosts,
+ * placeholders) — and everything when the env var is unset — passes through
+ * untouched, so the site works with or without the CDN.
+ *
+ * Admin-only URLs are deliberately left as Supabase URLs: the admin page
+ * needs the original URL to recognise and delete managed uploads.
+ */
+export function cdnImageUrl(url) {
+  if (!IMAGE_CDN || typeof url !== 'string') return url;
+  const at = url.indexOf(STORAGE_MARKER);
+  if (at === -1) return url;
+  return `${IMAGE_CDN}/${url.slice(at + STORAGE_MARKER.length)}`;
+}
+
 /**
  * Returns the list of real image URLs for a product (uploaded to Supabase
  * Storage or hosted anywhere else), falling back to placeholder images
@@ -32,10 +52,10 @@ export function imgUrl(seed, width = 600) {
  */
 export function productImages(product, width = 800) {
   if (Array.isArray(product.image_urls) && product.image_urls.length) {
-    return product.image_urls;
+    return product.image_urls.map(cdnImageUrl);
   }
   if (product.image_url) {
-    return [product.image_url];
+    return [cdnImageUrl(product.image_url)];
   }
   return [imgUrl(product.seed, width), imgUrl(`${product.seed}-b`, width), imgUrl(`${product.seed}-c`, width)];
 }

@@ -1,0 +1,22 @@
+# Cloudflare Worker — MNX image CDN
+#
+# Deploy:
+#   cd cloudflare/mnx-images
+#   npx wrangler login
+#   npx wrangler deploy
+#
+# The deploy prints the worker URL:
+#   https://mnx-images.<your-subdomain>.workers.dev
+#
+# Put that URL in the Vercel project's env vars as VITE_IMAGE_CDN
+# (and locally in .env) and redeploy the frontend.
+
+name = "mnx-images"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Optional: attach a custom domain instead of the workers.dev URL.
+# Requires the domain to be on the same Cloudflare account.
+# routes = [
+#   { pattern = "img.example.com", custom_domain = true },
+# ]
