@@ -1,4 +1,4 @@
-export const CATEGORIES = ['Keychains', 'Accessories'];
+export const CATEGORIES = ['Keychains', 'Figurines', 'Accessories'];
 
 // Each method's `priceField` maps directly to a column in the
 // delivery_prices table, so a price lookup is just: row[priceField].
