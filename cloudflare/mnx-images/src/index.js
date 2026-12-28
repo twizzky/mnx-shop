@@ -28,74 +28,76 @@ const BUCKET_PATH = "/storage/v1/object/public/product-images";
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 
 export default {
-  async fetch(request, env, ctx) {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return new Response("Method Not Allowed", {
-        status: 405,
-        headers: { Allow: "GET, HEAD" },
-      });
-    }
+    async fetch(request, env, ctx) {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+            return new Response("Method Not Allowed", {
+                status: 405,
+                headers: { Allow: "GET, HEAD" },
+            });
+        }
 
-    const url = new URL(request.url);
-    let path;
-    try {
-      path = decodeURIComponent(url.pathname);
-    } catch {
-      return new Response("Bad Request", { status: 400 });
-    }
+        const url = new URL(request.url);
+        let path;
+        try {
+            path = decodeURIComponent(url.pathname);
+        } catch {
+            return new Response("Bad Request", { status: 400 });
+        }
 
-    // Expose only the product-photo folder, and never allow path traversal.
-    if (
-      !path.startsWith("/products/") ||
-      path.includes("..") ||
-      path.includes("\\")
-    ) {
-      return new Response("Not Found", { status: 404 });
-    }
+        // Expose only the product-photo folder, and never allow path traversal.
+        if (!path.startsWith("/products/") ||
+            path.includes("..") ||
+            path.includes("\\")
+        ) {
+            return new Response("Not Found", { status: 404 });
+        }
 
-    const cache = caches.default;
-    // Canonical cache key: origin + decoded path, no query string.
-    const cacheKey = new Request(`${url.origin}${path}`, { method: "GET" });
+        const cache = caches.default;
+        // Canonical cache key: origin + decoded path, no query string.
+        const cacheKey = new Request(`${url.origin}${path}`, { method: "GET" });
 
-    const hit = await cache.match(cacheKey);
-    if (hit) return hit;
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+            const cached = new Response(hit.body, hit);
+            cached.headers.set("X-Cache", "HIT");
+            return cached;
+        }
+        let upstream;
+        try {
+            upstream = await fetch(`${SUPABASE_ORIGIN}${BUCKET_PATH}${path}`, {
+                method: "GET",
+                headers: { Accept: "image/*,*/*;q=0.8" },
+            });
+        } catch {
+            return new Response("Upstream unavailable", { status: 502 });
+        }
 
-    let upstream;
-    try {
-      upstream = await fetch(`${SUPABASE_ORIGIN}${BUCKET_PATH}${path}`, {
-        method: "GET",
-        headers: { Accept: "image/*,*/*;q=0.8" },
-      });
-    } catch {
-      return new Response("Upstream unavailable", { status: 502 });
-    }
+        if (!upstream.ok) {
+            // Don't let a missing file or a transient failure poison the cache.
+            return new Response(upstream.body, {
+                status: upstream.status,
+                headers: { "Cache-Control": "no-store" },
+            });
+        }
 
-    if (!upstream.ok) {
-      // Don't let a missing file or a transient failure poison the cache.
-      return new Response(upstream.body, {
-        status: upstream.status,
-        headers: { "Cache-Control": "no-store" },
-      });
-    }
-
-    const headers = new Headers();
-    for (const name of [
-      "content-type",
-      "content-length",
-      "etag",
-      "last-modified",
-    ]) {
-      const value = upstream.headers.get(name);
-      if (value) headers.set(name, value);
-    }
-    headers.set("Cache-Control", IMMUTABLE_CACHE);
-    headers.set("Access-Control-Allow-Origin", "*");
-
-    const response = new Response(upstream.body, {
-      status: upstream.status,
-      headers,
-    });
-    ctx.waitUntil(cache.put(cacheKey, response.clone()));
-    return response;
-  },
+        const headers = new Headers();
+        for (const name of[
+                "content-type",
+                "content-length",
+                "etag",
+                "last-modified",
+            ]) {
+            const value = upstream.headers.get(name);
+            if (value) headers.set(name, value);
+        }
+        headers.set("Cache-Control", IMMUTABLE_CACHE);
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("X-Cache", "MISS");
+        const response = new Response(upstream.body, {
+            status: upstream.status,
+            headers,
+        });
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+        return response;
+    },
 };
