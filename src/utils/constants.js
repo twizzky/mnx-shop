@@ -12,7 +12,6 @@ export const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '';
 export const SOCIAL_LINKS = {
   instagram: import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com',
   tiktok: import.meta.env.VITE_TIKTOK_URL || 'https://tiktok.com',
-  whatsapp: `https://wa.me/${WHATSAPP_NUMBER}`,
 };
 
 /** Builds a wa.me link with a pre-filled, URL-encoded message. */

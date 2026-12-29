@@ -20,15 +20,6 @@ function TikTokIcon() {
     </svg>
   );
 }
-function WhatsAppIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      <path d="M3 21l1.65-4.95A9 9 0 1 1 8 19.5L3 21" />
-      <path d="M8.5 9.5c0 3.5 3 6.5 6.5 6.5" />
-    </svg>
-  );
-}
-
 export default function Footer() {
   return (
     <>
@@ -53,9 +44,6 @@ export default function Footer() {
               </a>
               <a className="social-btn" href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok">
                 <TikTokIcon />
-              </a>
-              <a className="social-btn" href={SOCIAL_LINKS.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
-                <WhatsAppIcon />
               </a>
             </div>
           </div>

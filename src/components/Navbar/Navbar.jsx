@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import logo from '../../assets/images/logo.png';
-import { SOCIAL_LINKS, buildWhatsAppLink } from '../../utils/constants';
+import { SOCIAL_LINKS } from '../../utils/constants';
 import { useCart } from '../../hooks/useCart';
 import { useNavScroll } from '../../hooks/useNavScroll';
-import Button from '../UI/Button';
 import './Navbar.css';
 
 function CartIcon() {
@@ -32,7 +31,6 @@ export default function Navbar() {
   const { itemCount } = useCart();
 
   const closeMenu = () => setMenuOpen(false);
-  const contactLink = buildWhatsAppLink("Hi MNX! I have a question.");
 
   return (
     <header className={`site-nav${scrolled ? ' scrolled' : ''}`}>
@@ -52,27 +50,12 @@ export default function Navbar() {
           <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer">
             Instagram
           </a>
-          {/* Also reachable from inside the mobile menu, since nav-links
-              collapses into the hamburger dropdown below 820px. */}
-          <a href={contactLink} target="_blank" rel="noopener noreferrer" className="nav-contact-mobile">
-            Contact Us
-          </a>
         </nav>
 
         <div className="nav-actions">
           <NavLink to="/search" className="search-btn" aria-label="Search" onClick={closeMenu}>
             <SearchIcon />
           </NavLink>
-          <Button
-            href={contactLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="outline"
-            size="sm"
-            className="nav-contact-btn"
-          >
-            Contact Us
-          </Button>
           <NavLink to="/cart" className="cart-btn" aria-label="Cart">
             <CartIcon />
             <span className={`cart-count${itemCount > 0 ? ' show' : ''}`}>{itemCount}</span>

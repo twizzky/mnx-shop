@@ -65,9 +65,6 @@ header.site-nav.scrolled {
   align-items: center;
   gap: 22px;
 }
-.nav-contact-mobile {
-  display: none;
-}
 .search-btn {
   display: flex;
   align-items: center;
@@ -115,12 +112,6 @@ header.site-nav.scrolled {
   transition: all 0.3s var(--ease);
 }
 @media (max-width: 820px) {
-  .nav-contact-btn {
-    display: none;
-  }
-  .nav-contact-mobile {
-    display: block;
-  }
   .nav-links {
     position: fixed;
     top: var(--nav-h);
